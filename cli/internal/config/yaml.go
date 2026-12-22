@@ -14,10 +14,13 @@ func Path(name string) (string, error) {
 	if err := ValidName(name); err != nil {
 		return "", err
 	}
+
 	dir, err := Dir()
+
 	if err != nil {
 		return "", err
 	}
+
 	return filepath.Join(dir, name+".yaml"), nil
 }
 
@@ -27,19 +30,25 @@ func Load(name string) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	data, err := os.ReadFile(path)
+
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, fmt.Errorf("workspace %q not found (expected %s)", name, path)
 		}
 		return nil, err
 	}
+
 	var p Project
+
 	if err := yaml.Unmarshal(data, &p); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+
 	p.Name = name
 	p.Root = Expand(p.Root)
+
 	return &p, nil
 }
 
@@ -62,16 +71,22 @@ func Save(p *Project) (string, error) {
 // List returns the names of all configured workspaces.
 func List() ([]string, error) {
 	dir, err := Dir()
+
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+
 	if err != nil {
 		return nil, err
 	}
+
 	names := make([]string, 0, len(files))
+
 	for _, f := range files {
 		names = append(names, strings.TrimSuffix(filepath.Base(f), ".yaml"))
 	}
+
 	return names, nil
 }
