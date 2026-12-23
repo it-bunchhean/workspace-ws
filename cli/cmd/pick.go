@@ -22,17 +22,17 @@ func pickWorkspace() (string, error) {
 		terminal.Hintf("Run ws init inside a project folder to create a workspace.")
 		return "", fmt.Errorf("no workspaces found")
 	}
+	terminal.Header("Choose a workspace", "Select a project to continue.")
 	options := make([]huh.Option[string], 0, len(names))
 	for _, name := range names {
-		hint := terminal.Dim("(stopped)")
+		state := "(stopped)"
 		if _, ok := runner.Running(name); ok {
-			hint = terminal.Green("(running)")
+			state = "(running)"
 		}
-		options = append(options, huh.NewOption(name+"  "+hint, name))
+		options = append(options, huh.NewOption(name+"  "+state, name))
 	}
 	var selected string
-	terminal.Question("pick", "Which workspace?", "", 4)
-	if err := terminal.Select("", &selected, options...); err != nil {
+	if err := terminal.Select("Choose a workspace", &selected, options...); err != nil {
 		return "", promptError(err)
 	}
 	return selected, nil

@@ -23,7 +23,7 @@ import (
 const summaryWidth = 0
 
 // errInitCancelled is the one message used whenever the user backs out.
-var errInitCancelled = errors.New("cancelled")
+var ErrCancelled = errors.New("cancelled")
 
 var (
 	initYes   bool
@@ -75,7 +75,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 	// Welcome
 	if !initYes {
 		terminal.Header(
-			"Workspace Manager",
+			"Project setup",
 			"Configure your local development environment.",
 		)
 
@@ -85,16 +85,14 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	// 1. Project configuration
 	if !initYes {
-		initGap()
 		terminal.Step(1, 4, "Project configuration")
-		terminal.Section("Workspace name")
 
 		if len(args) == 1 {
 			terminal.Hintf("Name from the command line: %s", p.Name)
 		} else {
 			terminal.Hintf("Choose a short name to use with ws start.")
 
-			if err := terminal.Input("", &p.Name, p.Name); err != nil {
+			if err := terminal.Input("Workspace name", &p.Name, p.Name); err != nil {
 				return promptError(err)
 			}
 			p.Name = strings.TrimSpace(p.Name)
@@ -115,23 +113,19 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	// 2. Development environment
 	if !initYes {
-		initGap()
 		terminal.Step(2, 4, "Development environment")
-		terminal.Section("Editor")
-		terminal.Hintf("Choose the editor that opens your project.")
 
 		if err := chooseEditor(&p.Editor); err != nil {
 			return promptError(err)
 		}
 
-		terminal.Section("Start command")
 		if runCmd != "" {
 			terminal.Hintf("Detected command: %s", runCmd)
 		} else {
 			terminal.Hintf("No command detected. Type - to leave it empty.")
 		}
 
-		if err := terminal.Input("", &runCmd, "npm run dev"); err != nil {
+		if err := terminal.Input("Start command", &runCmd, "npm run dev"); err != nil {
 			return promptError(err)
 		}
 		runCmd = strings.TrimSpace(runCmd)
@@ -139,19 +133,15 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	// 3. Browser configuration
 	if !initYes {
-		initGap()
 		terminal.Step(3, 4, "Browser configuration")
-		terminal.Section("Browser")
-		terminal.Hintf("Choose the browser that opens your app.")
 
 		if err := chooseBrowser(&p.Browser); err != nil {
 			return promptError(err)
 		}
 
-		terminal.Section("App URL")
 		terminal.Hintf("Opened in the browser after your services start.")
 
-		if err := terminal.Input("", &p.URL, "http://localhost:3000"); err != nil {
+		if err := terminal.Input("App URL", &p.URL, "http://localhost:3000"); err != nil {
 			return promptError(err)
 		}
 		p.URL = strings.TrimSpace(p.URL)
@@ -170,7 +160,6 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	// 4. Review configuration
 	if !initYes {
-		initGap()
 		terminal.Step(4, 4, "Review configuration")
 
 		// Generate the actual YAML before saving.
@@ -181,9 +170,6 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 		terminal.PreviewYAML(string(data))
 
-		fmt.Println()
-		terminal.Section("Confirmation")
-
 		confirmed := true
 
 		if err := terminal.Confirm("  Save this configuration?", &confirmed); err != nil {
@@ -191,7 +177,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 		}
 
 		if !confirmed {
-			return errInitCancelled
+			return ErrCancelled
 		}
 	}
 
@@ -202,23 +188,17 @@ func runInit(cmd *cobra.Command, args []string) error {
 	}
 
 	if !initYes {
-		initGap() // the last prompt erased itself, so leave one line before the result
+		fmt.Println() // leave one line after the last prompt
 	}
 
-	terminal.Successf("Workspace created successfully.")
+	terminal.Successf("Workspace %s created.", p.Name)
+	terminal.Infof("Configuration saved to %s", displayPath(saved))
 
-	terminal.Hintf("Configuration: %s", displayPath(saved))
-
-	fmt.Println()
-	terminal.Section("Next steps")
-	terminal.Hintf("ws start %s", p.Name)
-	terminal.Hintf("ws list")
+	terminal.Infof("Next: ws start %s", p.Name)
+	terminal.Infof("List workspaces: ws list")
 
 	return nil
 }
-
-// initGap prints the one blank line that separates steps.
-func initGap() { fmt.Println() }
 
 // orDefault returns fallback when s is empty, so the summary never shows a blank value.
 func orDefault(s, fallback string) string {
@@ -245,7 +225,7 @@ func chooseEditor(value *string) error {
 		huh.NewOption("idea"+optionHint("idea", *value), "idea"),
 		huh.NewOption("other", "other"),
 	}
-	if err := terminal.Select("", &selected, options...); err != nil {
+	if err := terminal.Select("Choose an editor", &selected, options...); err != nil {
 		return err
 	}
 	if selected != "other" {
@@ -254,11 +234,10 @@ func chooseEditor(value *string) error {
 	}
 
 	// "other": give the extra input its own label and hint, like every other field
-	terminal.Section("Editor command")
-	terminal.Hintf("Type the command that opens your editor. Type - to leave it empty.")
+	terminal.Hintf("Enter the command that opens your editor. Use - to leave it empty.")
 
 	custom := "  "
-	if err := terminal.Input("", &custom, "subl"); err != nil {
+	if err := terminal.Input("Editor command", &custom, "subl"); err != nil {
 		return err
 	}
 	*value = strings.TrimSpace(custom)
@@ -270,7 +249,7 @@ func chooseBrowser(value *string) error {
 	if selected == "" {
 		selected = "system"
 	}
-	if err := terminal.Select("", &selected,
+	if err := terminal.Select("Choose a browser", &selected,
 		huh.NewOption("System default", "system"),
 		huh.NewOption("firefox", "firefox"),
 		huh.NewOption("chrome", "chrome"),
@@ -301,7 +280,7 @@ func optionHint(option, detected string) string {
 
 func promptError(err error) error {
 	if errors.Is(err, huh.ErrUserAborted) {
-		return errInitCancelled
+		return ErrCancelled
 	}
 	return err
 }

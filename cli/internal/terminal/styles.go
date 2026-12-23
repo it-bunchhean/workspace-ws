@@ -10,28 +10,48 @@ import (
 )
 
 var (
+	accentColor   = lipgloss.Color("6")
+	dimColor      = lipgloss.Color("8")
+	greenColor    = lipgloss.Color("2")
+	redColor      = lipgloss.Color("1")
+	yellowColor   = lipgloss.Color("3")
+	whiteColor    = lipgloss.Color("15")
+	blackColor    = lipgloss.Color("0")
+	previewColor  = lipgloss.Color("7")
+	questionColor = lipgloss.Color("5")
+
 	accentStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("6"))
+			Foreground(accentColor)
 
 	dimStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("8"))
+			Foreground(dimColor)
 
 	greenStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("2"))
+			Foreground(greenColor)
 
 	redStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("1"))
+			Foreground(redColor)
 
 	yellowStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("3"))
+			Foreground(yellowColor)
 
 	boldStyle = lipgloss.NewStyle().
 			Bold(true)
 
 	previewStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("7"))
+			Foreground(previewColor)
 
-	palette = []string{"6", "2", "3", "5", "4", "14", "10", "11"}
+	brandStyle   = boldStyle.Foreground(accentColor)
+	stepStyle    = boldStyle.Foreground(accentColor)
+	headerStyle  = boldStyle
+	sectionStyle = accentStyle
+	ruleStyle    = dimStyle
+	badgeStyle   = lipgloss.NewStyle().Foreground(blackColor).Background(accentColor)
+
+	successBadgeStyle  = lipgloss.NewStyle().Foreground(blackColor).Background(greenColor)
+	errorBadgeStyle    = lipgloss.NewStyle().Foreground(whiteColor).Background(redColor)
+	questionBadgeStyle = lipgloss.NewStyle().Foreground(whiteColor).Background(questionColor)
+	warningBadgeStyle  = lipgloss.NewStyle().Foreground(blackColor).Background(yellowColor)
 )
 
 func colorEnabled(f *os.File) bool {
@@ -86,33 +106,29 @@ func Bold(s string) string {
 func Header(title, description string) {
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintf(os.Stdout, "%s  %s\n",
-		style(os.Stdout, boldStyle.Foreground(lipgloss.Color("6")), "ws"),
-		Bold(title),
+		style(os.Stdout, brandStyle, "ws"),
+		style(os.Stdout, headerStyle, title),
 	)
 
 	if description != "" {
-		fmt.Fprintf(os.Stdout, "   %s\n", Dim(description))
+		fmt.Fprintf(os.Stdout, "  %s\n", Dim(description))
 	}
 
 	fmt.Fprintln(os.Stdout)
 }
 
 func Section(title string) {
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintf(os.Stdout, "  %s\n", Accent(title))
+	fmt.Fprintf(os.Stdout, "  %s\n", style(os.Stdout, sectionStyle, title))
 }
 
 func Step(current, total int, title string) {
-	progress := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("6")).
-		Bold(true).
-		Render(fmt.Sprintf("%d/%d", current, total))
+	progress := style(os.Stdout, stepStyle, fmt.Sprintf("%d/%d", current, total))
 
 	fmt.Fprintf(os.Stdout, "\n  %s  %s\n", progress, Bold(title))
 }
 
 func Rule() {
-	fmt.Fprintln(os.Stdout, Dim("  ─────────────────────────────────────"))
+	fmt.Fprintln(os.Stdout, style(os.Stdout, ruleStyle, "  ────────────────────────"))
 }
 
 // YAML preview
@@ -142,38 +158,25 @@ func indent(text, prefix string) string {
 
 // Labels and badges
 
-func Label(name string, index int) string {
-	s := lipgloss.NewStyle().
-		Foreground(lipgloss.Color(palette[index%len(palette)]))
-
-	return style(os.Stdout, s, "["+name+"]")
+func Label(name string, _ int) string {
+	return style(os.Stdout, accentStyle, "["+name+"]")
 }
 
 func Badge(label, kind string) string {
-	s := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("0")).
-		Background(lipgloss.Color("6"))
+	s := badgeStyle
 
 	switch kind {
 	case "start", "done", "success":
-		s = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("0")).
-			Background(lipgloss.Color("2"))
+		s = successBadgeStyle
 
 	case "danger", "error":
-		s = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("15")).
-			Background(lipgloss.Color("1"))
+		s = errorBadgeStyle
 
 	case "question":
-		s = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("15")).
-			Background(lipgloss.Color("5"))
+		s = questionBadgeStyle
 
 	case "warning":
-		s = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("0")).
-			Background(lipgloss.Color("3"))
+		s = warningBadgeStyle
 	}
 
 	if !colorEnabled(os.Stdout) {
@@ -186,31 +189,23 @@ func Badge(label, kind string) string {
 // Status messages
 
 func Infof(format string, a ...any) {
-	fmt.Fprintf(os.Stdout, "%s %s\n",
-		style(os.Stdout, boldStyle.Foreground(lipgloss.Color("6")), "ws"),
-		fmt.Sprintf(format, a...),
-	)
+	statusf(os.Stdout, "→", accentStyle, format, a...)
 }
 
 func Successf(format string, a ...any) {
-	fmt.Fprintf(os.Stdout, "%s %s\n",
-		style(os.Stdout, greenStyle, "✔"),
-		fmt.Sprintf(format, a...),
-	)
+	statusf(os.Stdout, "✓", greenStyle, format, a...)
 }
 
 func Warnf(format string, a ...any) {
-	fmt.Fprintf(os.Stderr, "%s %s\n",
-		style(os.Stderr, yellowStyle, "!"),
-		fmt.Sprintf(format, a...),
-	)
+	statusf(os.Stderr, "!", yellowStyle, format, a...)
 }
 
 func Errorf(format string, a ...any) {
-	fmt.Fprintf(os.Stderr, "%s %s\n",
-		style(os.Stderr, redStyle, "✖"),
-		fmt.Sprintf(format, a...),
-	)
+	statusf(os.Stderr, "✗", redStyle, format, a...)
+}
+
+func statusf(out *os.File, marker string, markerStyle lipgloss.Style, format string, a ...any) {
+	fmt.Fprintf(out, "%s %s\n", style(out, markerStyle.Bold(true), marker), fmt.Sprintf(format, a...))
 }
 
 func Dimf(format string, a ...any) {
@@ -218,10 +213,7 @@ func Dimf(format string, a ...any) {
 }
 
 func Hintf(format string, a ...any) {
-	fmt.Fprintf(os.Stdout, "  %s %s\n",
-		Dim("›"),
-		fmt.Sprintf(format, a...),
-	)
+	fmt.Fprintf(os.Stdout, "  %s\n", fmt.Sprintf(format, a...))
 }
 
 // Question and information lines
@@ -265,5 +257,9 @@ func Line(label, kind, message string, width int) {
 }
 
 func ErrorLine(message string) {
-	fmt.Fprintln(os.Stderr, Badge("error", "error"), message)
+	Errorf("%s", message)
+}
+
+func Cancelled() {
+	statusf(os.Stdout, "!", yellowStyle, "Cancelled. No changes made.")
 }

@@ -2,9 +2,7 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
-	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -43,20 +41,22 @@ func showAll() error {
 	if err != nil {
 		return err
 	}
+	terminal.Header("Workspaces", "Your configured development environments.")
 	if len(names) == 0 {
-		terminal.Infof("no workspaces yet. Run `ws init` inside a project folder.")
+		terminal.Section("No workspaces yet")
+		terminal.Hintf("Run ws init inside a project folder to create one.")
 		return nil
 	}
-	tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, terminal.Dim("NAME")+"\t"+terminal.Dim("ROOT")+"\t"+terminal.Dim("STATE"))
+	terminal.Section("Workspace status")
 	for _, n := range names {
 		root := "(invalid config)"
 		if p, err := config.Load(n); err == nil {
 			root = p.Root
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\n", terminal.Accent(n), root, state(n))
+		terminal.Hintf("%s  %s", terminal.Accent(n), state(n))
+		terminal.Dimf("    %s", root)
 	}
-	return tw.Flush()
+	return nil
 }
 
 func showOne(name string) error {
@@ -64,29 +64,30 @@ func showOne(name string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%s  %s\n", terminal.Dim("name"), terminal.Accent(p.Name))
-	fmt.Printf("%s  %s\n", terminal.Dim("state"), state(p.Name))
-	fmt.Printf("%s  %s\n", terminal.Dim("root"), p.Root)
+	terminal.Header(p.Name, "Workspace details")
+	terminal.Section("Overview")
+	terminal.Hintf("State: %s", state(p.Name))
+	terminal.Hintf("Root: %s", p.Root)
 	if p.Editor != "" {
-		fmt.Printf("%s  %s\n", terminal.Dim("editor"), p.Editor)
+		terminal.Hintf("Editor: %s", p.Editor)
 	}
 	if p.URL != "" {
-		fmt.Printf("%s  %s\n", terminal.Dim("url"), p.URL)
+		terminal.Hintf("URL: %s", p.URL)
 	}
 	if p.Browser != "" {
-		fmt.Printf("%s  %s\n", terminal.Dim("browser"), p.Browser)
+		terminal.Hintf("Browser: %s", p.Browser)
 	}
 	if len(p.Run) > 0 {
-		fmt.Println("services:")
+		terminal.Section("Services")
 		for _, s := range p.Run {
 			dir := s.Dir
 			if dir == "" {
 				dir = "."
 			}
-			fmt.Printf("  %-12s %s   (in %s)\n", s.Name, s.Cmd, dir)
+			terminal.Hintf("%-12s %s (in %s)", s.Name, s.Cmd, dir)
 		}
 		if logs, err := config.LogDir(); err == nil {
-			fmt.Printf("logs:    %s  (written when a terminal editor is used)\n", filepath.Join(logs, p.Name+"-<service>.log"))
+			terminal.Hintf("Logs: %s (used with terminal editors)", filepath.Join(logs, p.Name+"-<service>.log"))
 		}
 	}
 	return nil

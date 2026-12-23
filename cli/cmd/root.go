@@ -30,6 +30,7 @@ func runRootMenu(cmd *cobra.Command, args []string) error {
 	if !isTerminal(os.Stdin) || !isTerminal(os.Stdout) {
 		return cmd.Help()
 	}
+	terminal.Header("Workspace manager", "Choose an action.")
 	choices := []struct{ label, command string }{
 		{"Start a workspace", "start"}, {"Stop a workspace", "stop"}, {"Show status", "status"},
 		{"Create a workspace", "init"}, {"Edit a workspace", "edit"}, {"Rename a workspace", "rename"}, {"Delete a workspace", "delete"},
@@ -39,8 +40,7 @@ func runRootMenu(cmd *cobra.Command, args []string) error {
 		options = append(options, huh.NewOption(c.label, c.command))
 	}
 	var action string
-	terminal.Question("ws", "What would you like to do?", "", 3)
-	if err := terminal.Select("", &action, options...); err != nil {
+	if err := terminal.Select("Choose an action", &action, options...); err != nil {
 		return promptError(err)
 	}
 	root := cmd.Root()

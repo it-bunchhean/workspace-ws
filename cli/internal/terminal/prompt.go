@@ -17,35 +17,27 @@ func promptTheme(_ bool) *huh.Styles {
 	t.Blurred.Base = lipgloss.NewStyle()
 	t.Blurred.Card = lipgloss.NewStyle()
 
-	// Focused selection indicator.
+	// Keep the selection cue readable without color.
 	t.Focused.SelectSelector = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("2")).
+		Foreground(accentColor).
 		Bold(true).
-		SetString("› ")
+		SetString("> ")
 
 	// Inactive selection indicator.
 	t.Blurred.SelectSelector = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("8")).
+		Foreground(dimColor).
 		SetString("  ")
 
-	// Focused option.
-	t.Focused.Option = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("7"))
+	// Emphasize the active option and keep inactive options secondary.
+	t.Focused.Option = lipgloss.NewStyle().Bold(true)
 
 	// Inactive option.
 	t.Blurred.Option = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("8"))
+		Foreground(dimColor)
 
 	// Respect NO_COLOR.
-	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
-		t.Focused.SelectSelector = lipgloss.NewStyle().
-			SetString("> ")
-
-		t.Blurred.SelectSelector = lipgloss.NewStyle().
-			SetString("  ")
-
-		t.Focused.Option = lipgloss.NewStyle()
-		t.Blurred.Option = lipgloss.NewStyle()
+	if !colorEnabled(os.Stdout) {
+		t.Focused.SelectSelector = lipgloss.NewStyle().SetString("> ")
 	}
 
 	return t

@@ -66,7 +66,7 @@ var editCmd = &cobra.Command{
 		if err := p.Validate(); err != nil {
 			return fmt.Errorf("edited config is invalid: %w", err)
 		}
-		terminal.Line("done", "done", "Updated "+name, 7)
+		terminal.Successf("Workspace %s updated.", name)
 		return nil
 	},
 }

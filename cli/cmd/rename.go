@@ -23,6 +23,7 @@ var renameCmd = &cobra.Command{
 				return err
 			}
 		}
+		terminal.Header("Rename workspace", oldName)
 		newName := ""
 		if len(args) > 1 {
 			newName = args[1]
@@ -30,8 +31,7 @@ var renameCmd = &cobra.Command{
 			if !isTerminal(os.Stdin) || !isTerminal(os.Stdout) {
 				return fmt.Errorf("give the new workspace name")
 			}
-			terminal.Question("rename", "What should the new name be?", "", 7)
-			if err := terminal.Input("", &newName, ""); err != nil {
+			if err := terminal.Input("New workspace name", &newName, ""); err != nil {
 				return promptError(err)
 			}
 		}
@@ -47,7 +47,7 @@ var renameCmd = &cobra.Command{
 		if err := config.Rename(oldName, newName); err != nil {
 			return err
 		}
-		terminal.Line("done", "done", fmt.Sprintf("Renamed %s to %s", oldName, newName), 7)
+		terminal.Successf("Renamed %s to %s.", oldName, newName)
 		return nil
 	},
 }

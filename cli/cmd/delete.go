@@ -29,17 +29,17 @@ var deleteCmd = &cobra.Command{
 		if err := config.ValidName(name); err != nil {
 			return err
 		}
+		terminal.Header("Delete workspace", name)
 		if _, ok := runner.Running(name); ok {
-			terminal.Line("next", "accent", "Stop it with: ws stop "+name, 7)
-			return fmt.Errorf("%s is running; cannot delete it", name)
+			return fmt.Errorf("%s is running; stop it with: ws stop %s", name, name)
 		}
 		if !deleteYes {
 			if !isTerminal(os.Stdin) || !isTerminal(os.Stdout) {
 				return fmt.Errorf("pass --yes to delete %s without a terminal", name)
 			}
-			terminal.QuestionKind("delete", "danger", fmt.Sprintf("Delete workspace %q?", name), "This removes only ws's config for it. Your project files are not touched.", 7)
+			terminal.Hintf("Only ws's config is removed; project files stay untouched.")
 			choice := "No"
-			if err := terminal.Select("", &choice, huh.NewOption("No", "No"), huh.NewOption("Yes, delete it", "Yes")); err != nil {
+			if err := terminal.Select(fmt.Sprintf("Delete workspace %q?", name), &choice, huh.NewOption("No", "No"), huh.NewOption("Yes, delete it", "Yes")); err != nil {
 				return promptError(err)
 			}
 			if choice != "Yes" {
@@ -49,7 +49,7 @@ var deleteCmd = &cobra.Command{
 		if err := config.Delete(name); err != nil {
 			return err
 		}
-		terminal.Line("done", "done", "Deleted "+name, 7)
+		terminal.Successf("Workspace %s deleted.", name)
 		return nil
 	},
 }

@@ -33,7 +33,8 @@ var stopCmd = &cobra.Command{
 				}
 			}
 			if len(names) == 0 {
-				terminal.Infof("nothing is running")
+				terminal.Section("Nothing to stop")
+				terminal.Hintf("No workspace is running.")
 				return nil
 			}
 		case len(args) == 1:
@@ -56,7 +57,7 @@ var stopCmd = &cobra.Command{
 				errs = append(errs, err)
 				continue
 			}
-			terminal.Line("done", "done", "Stopped "+n, 4)
+			terminal.Successf("Workspace %s stopped.", n)
 		}
 		return errors.Join(errs...)
 	},

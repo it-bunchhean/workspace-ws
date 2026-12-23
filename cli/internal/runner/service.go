@@ -73,7 +73,11 @@ func Start(p *config.Project) error {
 	}
 
 	if !inTerm {
-		terminal.Dimf("%s · %s · %d service(s)", p.Name, p.Editor, len(p.Run))
+		description := fmt.Sprintf("%d service(s)", len(p.Run))
+		if p.Editor != "" {
+			description = p.Editor + " · " + description
+		}
+		terminal.Header("Starting "+p.Name, description)
 	}
 
 	// 1. services, in parallel
@@ -130,7 +134,6 @@ func Start(p *config.Project) error {
 	if len(p.Run) == 0 {
 		return nil
 	}
-	terminal.Infof("running %d service(s). Press Ctrl+C to stop everything.", len(p.Run))
 	wg.Wait()
 	return nil
 }
