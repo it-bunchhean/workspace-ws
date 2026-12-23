@@ -11,10 +11,20 @@ var startCmd = &cobra.Command{
 	Use:               "start <project>",
 	Aliases:           []string{"up"},
 	Short:             "Start the editor, services and browser for a workspace",
-	Args:              cobra.ExactArgs(1),
+	Args:              cobra.MaximumNArgs(1),
 	ValidArgsFunction: completeProjects,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		p, err := config.Load(args[0])
+		name := ""
+		if len(args) == 1 {
+			name = args[0]
+		} else {
+			var err error
+			name, err = pickWorkspace()
+			if err != nil {
+				return err
+			}
+		}
+		p, err := config.Load(name)
 		if err != nil {
 			return err
 		}

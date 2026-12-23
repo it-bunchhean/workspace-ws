@@ -39,16 +39,24 @@ var stopCmd = &cobra.Command{
 		case len(args) == 1:
 			names = args
 		default:
-			return errors.New("give a project name, or use --all")
+			name, err := pickWorkspace()
+			if err != nil {
+				return err
+			}
+			names = []string{name}
 		}
 
 		var errs []error
 		for _, n := range names {
+			if err := config.ValidName(n); err != nil {
+				errs = append(errs, err)
+				continue
+			}
 			if err := runner.Stop(n); err != nil {
 				errs = append(errs, err)
 				continue
 			}
-			terminal.Successf("stopped %s", n)
+			terminal.Line("done", "done", "Stopped "+n, 4)
 		}
 		return errors.Join(errs...)
 	},

@@ -70,9 +70,10 @@ func Start(p *config.Project) error {
 			return err
 		}
 		logDir = dir
-		if len(p.Run) > 0 {
-			terminal.Infof("service logs are in %s", logDir)
-		}
+	}
+
+	if !inTerm {
+		terminal.Dimf("%s · %s · %d service(s)", p.Name, p.Editor, len(p.Run))
 	}
 
 	// 1. services, in parallel
@@ -113,7 +114,6 @@ func Start(p *config.Project) error {
 			if err := c.Run(); err != nil && ctx.Err() == nil {
 				terminal.Warnf("editor: %v", err)
 			}
-			terminal.Infof("editor closed, stopping services...")
 			cancel()
 			wg.Wait()
 			return nil
@@ -146,7 +146,6 @@ func runService(ctx context.Context, p *config.Project, s config.Service, index 
 		label = "[" + s.Name + "]"
 		f, err := os.Create(filepath.Join(logDir, p.Name+"-"+s.Name+".log"))
 		if err != nil {
-			terminal.Warnf("%s: cannot create log file: %v", s.Name, err)
 			out = io.Discard // never fall back to the screen the editor is using
 		} else {
 			defer f.Close()
@@ -156,16 +155,22 @@ func runService(ctx context.Context, p *config.Project, s config.Service, index 
 
 	stdout, err := c.StdoutPipe()
 	if err != nil {
-		terminal.Errorf("%s: %v", s.Name, err)
+		if logDir == "" {
+			terminal.Errorf("%s: %v", s.Name, err)
+		}
 		return
 	}
 	stderr, err := c.StderrPipe()
 	if err != nil {
-		terminal.Errorf("%s: %v", s.Name, err)
+		if logDir == "" {
+			terminal.Errorf("%s: %v", s.Name, err)
+		}
 		return
 	}
 	if err := c.Start(); err != nil {
-		terminal.Errorf("%s: failed to start: %v", s.Name, err)
+		if logDir == "" {
+			terminal.Errorf("%s: failed to start: %v", s.Name, err)
+		}
 		return
 	}
 

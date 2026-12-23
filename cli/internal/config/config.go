@@ -13,16 +13,16 @@ import (
 type Service struct {
 	Name string `yaml:"name"`
 	Cmd  string `yaml:"cmd"`
-	Dir  string `yaml:"dir,omitempty"` // relative to the project root
+	Dir  string `yaml:"dir,omitempty"`
 }
 
 // Project is one workspace: <config dir>/ws/<name>.yaml
 type Project struct {
 	Name    string    `yaml:"name"`
 	Root    string    `yaml:"root"`
-	Editor  string    `yaml:"editor,omitempty"`  // code, idea, subl, nvim, vim ...
-	URL     string    `yaml:"url,omitempty"`     // opened in the browser
-	Browser string    `yaml:"browser,omitempty"` // firefox, chrome ... (empty = system default)
+	Editor  string    `yaml:"editor,omitempty"`
+	URL     string    `yaml:"url,omitempty"`
+	Browser string    `yaml:"browser,omitempty"`
 	Run     []Service `yaml:"run,omitempty"`
 }
 

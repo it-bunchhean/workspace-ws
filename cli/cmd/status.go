@@ -48,13 +48,13 @@ func showAll() error {
 		return nil
 	}
 	tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "NAME\tROOT\tSTATE")
+	fmt.Fprintln(tw, terminal.Dim("NAME")+"\t"+terminal.Dim("ROOT")+"\t"+terminal.Dim("STATE"))
 	for _, n := range names {
 		root := "(invalid config)"
 		if p, err := config.Load(n); err == nil {
 			root = p.Root
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\n", n, root, state(n))
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", terminal.Accent(n), root, state(n))
 	}
 	return tw.Flush()
 }
@@ -64,17 +64,17 @@ func showOne(name string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("name:    %s\n", p.Name)
-	fmt.Printf("state:   %s\n", state(p.Name))
-	fmt.Printf("root:    %s\n", p.Root)
+	fmt.Printf("%s  %s\n", terminal.Dim("name"), terminal.Accent(p.Name))
+	fmt.Printf("%s  %s\n", terminal.Dim("state"), state(p.Name))
+	fmt.Printf("%s  %s\n", terminal.Dim("root"), p.Root)
 	if p.Editor != "" {
-		fmt.Printf("editor:  %s\n", p.Editor)
+		fmt.Printf("%s  %s\n", terminal.Dim("editor"), p.Editor)
 	}
 	if p.URL != "" {
-		fmt.Printf("url:     %s\n", p.URL)
+		fmt.Printf("%s  %s\n", terminal.Dim("url"), p.URL)
 	}
 	if p.Browser != "" {
-		fmt.Printf("browser: %s\n", p.Browser)
+		fmt.Printf("%s  %s\n", terminal.Dim("browser"), p.Browser)
 	}
 	if len(p.Run) > 0 {
 		fmt.Println("services:")

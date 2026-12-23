@@ -90,3 +90,58 @@ func List() ([]string, error) {
 
 	return names, nil
 }
+
+// Delete removes only workspace-owned files under the ws config directory.
+func Delete(name string) error {
+	path, err := Path(name)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(path); err != nil {
+		return err
+	}
+	for _, dirName := range []string{"run", "logs"} {
+		dir, err := sub(dirName)
+		if err != nil {
+			return err
+		}
+		pattern := filepath.Join(dir, name+"-*.log")
+		if dirName == "run" {
+			pattern = filepath.Join(dir, name+".pid")
+		}
+		files, err := filepath.Glob(pattern)
+		if err != nil {
+			return err
+		}
+		for _, file := range files {
+			if err := os.Remove(file); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// Rename moves the YAML config. Existing log history keeps its old workspace prefix.
+func Rename(oldName, newName string) error {
+	oldPath, err := Path(oldName)
+	if err != nil {
+		return err
+	}
+	newPath, err := Path(newName)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(newPath); err == nil {
+		return fmt.Errorf("workspace %q already exists", newName)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Rename(oldPath, newPath); err != nil {
+		return err
+	}
+	if runDir, err := RunDir(); err == nil {
+		_ = os.Remove(filepath.Join(runDir, oldName+".pid"))
+	}
+	return nil
+}

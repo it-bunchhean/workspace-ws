@@ -1,8 +1,8 @@
 package cmd
 
 import (
-	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 
+	"charm.land/huh/v2"
 	"github.com/spf13/cobra"
 
 	"ws/internal/config"
@@ -43,62 +44,241 @@ func runInit(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+
 	guess := detect(root)
 
 	name := sanitize(filepath.Base(root))
 	if len(args) == 1 {
 		name = args[0]
 	}
-	p := &config.Project{Name: name, Root: root, Editor: firstOnPath("code", "nvim", "vim"), URL: guess.URL}
-	runCmd := guess.Cmd
-	in := bufio.NewReader(os.Stdin)
 
-	if !initYes {
-		p.Name = ask(in, "Workspace name", p.Name)
+	p := &config.Project{
+		Name:   name,
+		Root:   root,
+		Editor: firstOnPath("code", "nvim", "vim", "idea"),
+		URL:    guess.URL,
 	}
+
+	runCmd := guess.Cmd
+
+	if !initYes && (!isTerminal(os.Stdin) || !isTerminal(os.Stdout)) {
+		return fmt.Errorf(
+			"interactive init requires a terminal; pass -y to use detected defaults",
+		)
+	}
+
+	// Welcome
+	if !initYes {
+		terminal.Header(
+			"Local Development Environment Manager",
+			"Configure your project workspace.",
+		)
+
+		terminal.Hintf("Project directory: %s", displayPath(root))
+		terminal.Hintf("Press Ctrl+C to cancel.")
+	}
+
+	// 1. Project configuration
+	if !initYes {
+		terminal.Step(1, 4, "Project configuration")
+		terminal.Section("Project")
+
+		if len(args) == 0 {
+			if err := terminal.Input(
+				"Workspace name",
+				&p.Name,
+				p.Name,
+			); err != nil {
+				return promptError(err)
+			}
+		}
+	}
+
 	path, err := config.Path(p.Name)
 	if err != nil {
 		return err
 	}
+
 	if _, err := os.Stat(path); err == nil && !initForce {
 		return fmt.Errorf("%s already exists (use --force to overwrite)", path)
 	}
 
+	// 2. Development environment
 	if !initYes {
-		p.Editor = ask(in, "Editor (code, nvim, vim, idea ...)", p.Editor)
-		runCmd = ask(in, "Run command", runCmd)
-		p.URL = ask(in, "URL to open", p.URL)
-		p.Browser = ask(in, "Browser (empty = system default)", "")
-	}
-	if runCmd != "" {
-		p.Run = []config.Service{{Name: "app", Cmd: runCmd, Dir: "."}}
+		terminal.Step(2, 4, "Development environment")
+		terminal.Section("Editor")
+
+		terminal.Hintf("Choose your preferred code editor.")
+
+		if err := chooseEditor(&p.Editor); err != nil {
+			return promptError(err)
+		}
+
+		terminal.Section("Development command")
+
+		terminal.Hintf("Detected command: %s", runCmd)
+
+		if err := terminal.Input(
+			"Start command",
+			&runCmd,
+			"npm run dev",
+		); err != nil {
+			return promptError(err)
+		}
 	}
 
+	// 3. Browser configuration
+	if !initYes {
+		terminal.Step(3, 4, "Browser configuration")
+		terminal.Section("Browser")
+
+		if err := chooseBrowser(&p.Browser); err != nil {
+			return promptError(err)
+		}
+
+		terminal.Section("Development URL")
+
+		if err := terminal.Input(
+			"Application URL",
+			&p.URL,
+			"http://localhost:3000",
+		); err != nil {
+			return promptError(err)
+		}
+	}
+
+	// Build service configuration
+	if runCmd != "" {
+		p.Run = []config.Service{
+			{
+				Name: "app",
+				Cmd:  runCmd,
+				Dir:  ".",
+			},
+		}
+	}
+
+	// 4. Review configuration
+	if !initYes {
+		terminal.Step(4, 4, "Review configuration")
+		terminal.Section("Summary")
+
+		terminal.Line("name", "accent", p.Name, 10)
+		terminal.Line("editor", "accent", p.Editor, 10)
+		terminal.Line("command", "accent", runCmd, 10)
+
+		browser := p.Browser
+		if browser == "" {
+			browser = "System default"
+		}
+
+		terminal.Line("browser", "accent", browser, 10)
+		terminal.Line("url", "accent", p.URL, 10)
+
+		terminal.Section("Confirmation")
+
+		confirmed := true
+
+		if err := terminal.Confirm(
+			"Save this configuration?",
+			&confirmed,
+		); err != nil {
+			return promptError(err)
+		}
+
+		if !confirmed {
+			return errors.New("cancelled")
+		}
+	}
+
+	// Save configuration
 	saved, err := config.Save(p)
 	if err != nil {
 		return err
 	}
-	terminal.Successf("created %s", saved)
-	terminal.Infof("start it with: ws start %s", p.Name)
+
+	terminal.Successf("Workspace created successfully!")
+	terminal.Hintf("Configuration: %s", displayPath(saved))
+
+	terminal.Section("Next steps")
+	terminal.Hintf("ws start %s", p.Name)
+	terminal.Hintf("ws list")
+
 	return nil
 }
 
-// ask prints a prompt and returns the answer, the default on Enter, or "" for "-".
-func ask(in *bufio.Reader, label, def string) string {
-	if def != "" {
-		fmt.Printf("%s [%s]: ", label, def)
+func isTerminal(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+func chooseEditor(value *string) error {
+	selected := *value
+	if selected == "" {
+		selected = "other"
+	}
+	options := []huh.Option[string]{huh.NewOption("nvim"+optionHint("nvim", *value), "nvim"), huh.NewOption("code"+optionHint("code", *value), "code"), huh.NewOption("vim"+optionHint("vim", *value), "vim"), huh.NewOption("idea"+optionHint("idea", *value), "idea"), huh.NewOption("other", "other")}
+	if err := terminal.Select("", &selected, options...); err != nil {
+		return err
+	}
+	if selected == "other" {
+		custom := ""
+		if err := terminal.Input("", &custom, ""); err != nil {
+			return err
+		}
+		if custom == "-" {
+			custom = ""
+		}
+		*value = custom
 	} else {
-		fmt.Printf("%s: ", label)
+		*value = selected
 	}
-	line, _ := in.ReadString('\n')
-	line = strings.TrimSpace(line)
-	switch line {
-	case "":
-		return def
-	case "-":
-		return ""
+	return nil
+}
+
+func chooseBrowser(value *string) error {
+	selected := *value
+	if selected == "" {
+		selected = "system"
 	}
-	return line
+	returnValue := selected
+	if err := terminal.Select("", &returnValue, huh.NewOption("System default", "system"), huh.NewOption("firefox", "firefox"), huh.NewOption("chrome", "chrome")); err != nil {
+		return err
+	}
+	if returnValue == "system" {
+		*value = ""
+	} else {
+		*value = returnValue
+	}
+	return nil
+}
+
+func editorHint(editor string) string {
+	if editor == "" {
+		return "other"
+	}
+	return editor + " (detected)"
+}
+
+func optionHint(option, detected string) string {
+	if option == detected {
+		return " (detected)"
+	}
+	return ""
+}
+
+func promptError(err error) error {
+	if errors.Is(err, huh.ErrUserAborted) {
+		return errors.New("Cancelled.")
+	}
+	return err
+}
+
+func displayPath(path string) string {
+	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(path, home+string(os.PathSeparator)) {
+		return "~" + strings.TrimPrefix(path, home)
+	}
+	return path
 }
 
 func firstOnPath(names ...string) string {
