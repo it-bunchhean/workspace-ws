@@ -10,12 +10,26 @@ import (
 )
 
 var (
-	accentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
-	dimStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	greenStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
-	redStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
-	yellowStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
-	boldStyle   = lipgloss.NewStyle().Bold(true)
+	accentStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("6"))
+
+	dimStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("8"))
+
+	greenStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("2"))
+
+	redStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("1"))
+
+	yellowStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("3"))
+
+	boldStyle = lipgloss.NewStyle().
+			Bold(true)
+
+	previewStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("7"))
 
 	palette = []string{"6", "2", "3", "5", "4", "14", "10", "11"}
 )
@@ -68,16 +82,16 @@ func Bold(s string) string {
 }
 
 // Branding and layout
+
 func Header(title, description string) {
 	fmt.Fprintln(os.Stdout)
-
-	fmt.Fprintln(os.Stdout,
+	fmt.Fprintf(os.Stdout, "%s  %s\n",
 		style(os.Stdout, boldStyle.Foreground(lipgloss.Color("6")), "ws"),
-		style(os.Stdout, boldStyle, title),
+		Bold(title),
 	)
 
 	if description != "" {
-		fmt.Fprintln(os.Stdout, Dim(description))
+		fmt.Fprintf(os.Stdout, "   %s\n", Dim(description))
 	}
 
 	fmt.Fprintln(os.Stdout)
@@ -85,19 +99,49 @@ func Header(title, description string) {
 
 func Section(title string) {
 	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, Accent(title))
+	fmt.Fprintf(os.Stdout, "  %s\n", Accent(title))
 }
 
 func Step(current, total int, title string) {
-	label := fmt.Sprintf("[%d/%d]", current, total)
-	fmt.Fprintf(os.Stdout, "%s %s\n", Accent(label), Bold(title))
+	progress := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("6")).
+		Bold(true).
+		Render(fmt.Sprintf("%d/%d", current, total))
+
+	fmt.Fprintf(os.Stdout, "\n  %s  %s\n", progress, Bold(title))
 }
 
 func Rule() {
-	fmt.Fprintln(os.Stdout, Dim("────────────────────────────────"))
+	fmt.Fprintln(os.Stdout, Dim("  ─────────────────────────────────────"))
+}
+
+// YAML preview
+
+func PreviewYAML(data string) {
+	fmt.Fprintln(os.Stdout)
+
+	fmt.Fprintf(os.Stdout, "  %s\n", Accent("workspace.yaml"))
+
+	if !colorEnabled(os.Stdout) {
+		fmt.Println(indent(data, "  "))
+		return
+	}
+
+	fmt.Println(previewStyle.Render(indent(strings.TrimSpace(data), "  ")))
+}
+
+func indent(text, prefix string) string {
+	lines := strings.Split(text, "\n")
+
+	for i := range lines {
+		lines[i] = prefix + lines[i]
+	}
+
+	return strings.Join(lines, "\n")
 }
 
 // Labels and badges
+
 func Label(name string, index int) string {
 	s := lipgloss.NewStyle().
 		Foreground(lipgloss.Color(palette[index%len(palette)]))
@@ -174,14 +218,13 @@ func Dimf(format string, a ...any) {
 }
 
 func Hintf(format string, a ...any) {
-	fmt.Fprintf(os.Stdout, "%s %s\n",
+	fmt.Fprintf(os.Stdout, "  %s %s\n",
 		Dim("›"),
 		fmt.Sprintf(format, a...),
 	)
 }
 
 // Question and information lines
-
 func Question(label, message, hint string, width int) {
 	QuestionKind(label, "question", message, hint, width)
 }

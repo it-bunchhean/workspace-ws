@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -10,11 +11,13 @@ import (
 
 func main() {
 	if err := cmd.Execute(); err != nil {
-		if strings.TrimSpace(err.Error()) == "Cancelled." {
-			fmt.Fprintln(os.Stderr, "Cancelled.")
-		} else {
-			terminal.ErrorLine(strings.TrimSpace(err.Error()))
+		if strings.EqualFold(strings.TrimSpace(err.Error()), "Cancelled.") ||
+			errors.Is(err, errors.New("cancelled")) {
+			fmt.Fprintln(os.Stdout, "ws cancelled")
+			return
 		}
+
+		terminal.ErrorLine(err.Error())
 		os.Exit(1)
 	}
 }

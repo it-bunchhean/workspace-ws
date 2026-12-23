@@ -10,35 +10,42 @@ import (
 func promptTheme(_ bool) *huh.Styles {
 	t := huh.ThemeBase(false)
 
-	// Remove default card backgrounds.
+	// Remove default backgrounds and cards.
 	t.Focused.Base = lipgloss.NewStyle()
 	t.Focused.Card = lipgloss.NewStyle()
 
 	t.Blurred.Base = lipgloss.NewStyle()
 	t.Blurred.Card = lipgloss.NewStyle()
 
-	// Selected option.
+	// Focused selection indicator.
 	t.Focused.SelectSelector = lipgloss.NewStyle().
 		Foreground(lipgloss.Color("2")).
-		SetString("● ")
+		Bold(true).
+		SetString("› ")
 
-	// Unselected option.
+	// Inactive selection indicator.
 	t.Blurred.SelectSelector = lipgloss.NewStyle().
 		Foreground(lipgloss.Color("8")).
-		SetString("○ ")
+		SetString("  ")
 
-	// Option text.
-	t.Focused.Option = lipgloss.NewStyle()
+	// Focused option.
+	t.Focused.Option = lipgloss.NewStyle().
+		Foreground(lipgloss.Color("7"))
+
+	// Inactive option.
 	t.Blurred.Option = lipgloss.NewStyle().
 		Foreground(lipgloss.Color("8"))
 
 	// Respect NO_COLOR.
 	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
 		t.Focused.SelectSelector = lipgloss.NewStyle().
-			SetString("● ")
+			SetString("> ")
 
 		t.Blurred.SelectSelector = lipgloss.NewStyle().
-			SetString("○ ")
+			SetString("  ")
+
+		t.Focused.Option = lipgloss.NewStyle()
+		t.Blurred.Option = lipgloss.NewStyle()
 	}
 
 	return t
